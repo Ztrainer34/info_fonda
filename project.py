@@ -2,6 +2,7 @@ from pysat.solvers import Solver
 from pysat.card import CardEnc
 from pysat.formula import IDPool
 
+#------------------------------------------Constraints---------------------------------------------------------------
 
 def coherence_boat_constraint(solver, vpool, N, T):
     """Gère la contrainte : Si je pars, la barque doit être du bon côté."""
@@ -34,6 +35,29 @@ def one_way_constraint(solver, vpool, N, T):
             # Clause : NON Aller OU NON Retour
             solver.add_clause([-lit_aller, -lit_retour])
 
+
+
+
+def boat_departs(solver, vpool, N,time): #DEP_t
+    # un depart a un temps time si il existe au moins une poule avec un depart en temps time
+    d=[]
+    for p in range(1,N+1):
+        lit_aller = vpool.id(("dep", time, p, "Aller"))
+        lit_retour = vpool.id(("dep", time, p, "Ret"))
+        d.extend([lit_aller,lit_retour])
+    solver.add_clause(d)
+
+
+
+
+
+
+
+
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+
 def decode_model(model, vpool, N, T):
     """Transforme le modèle brut SAT en la liste de tuples demandée."""
     result = []
@@ -59,6 +83,14 @@ def decode_model(model, vpool, N, T):
             result.append((t, sorted(chickens_on_boat)))
             
     return result
+
+
+
+
+
+
+
+
 
 def gen_solution(durations: list[int], c: int, T: int) -> None | list[tuple]:
     # 1. DÉDUIRE LE NOMBRE DE POULES
@@ -98,3 +130,6 @@ def gen_solution(durations: list[int], c: int, T: int) -> None | list[tuple]:
 
 def find_duration(durations: list[int], c: int) -> int:
     pass
+
+
+
