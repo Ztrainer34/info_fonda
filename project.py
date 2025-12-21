@@ -191,7 +191,7 @@ def add_initial_and_goal_state(solver, vpool, N, T):
 #                               MAIN SOLVER LOGIC
 # ==============================================================================
 
-def gen_solution(durations: list[int], c: int, T: int):
+def gen_solution(durations: list[int], c: int, T: int, print_result: bool = True):
     """
     Generates a schedule for chickens to cross a river within time T.
     Returns a list of tuples: (time, [list_of_chickens_departing]).
@@ -227,7 +227,8 @@ def gen_solution(durations: list[int], c: int, T: int):
             solution = decode_model(s.get_model(), vpool, N, T, durations)
             for time,travelling_chickens in solution:
                 res.append((time,travelling_chickens))
-            print(res)
+            if print_result:
+                print(res)
             return res
         else:
             return None
@@ -277,12 +278,15 @@ def find_duration(durations: list[int], c: int) -> int:
     sol = None
     while lower < upper:
         mid = (lower + upper) // 2
-        if gen_solution(durations, c, mid) is not None:
+        if gen_solution(durations, c, mid, print_result=False) is not None:
             upper = mid  # Solution found -> check out if lower T has a solution
         else:
             lower = mid + 1  # minimal T is bigger
-
+    print(lower)
     return lower
 
+if __name__ == '__main__':
+    gen_solution([1, 3, 6, 8], 2, 18)
+    find_duration([1, 3, 6, 8], 2)
 
     
