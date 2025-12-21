@@ -285,8 +285,6 @@ def find_duration(durations: list[int], c: int) -> int:
     print(lower)
     return lower
 
-if __name__ == '__main__':
-    gen_solution([1, 3, 6, 8], 2, 18)
-    find_duration([1, 3, 6, 8], 2)
+
 
     
