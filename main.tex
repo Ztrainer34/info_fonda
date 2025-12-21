@@ -1,0 +1,138 @@
+\documentclass[a4paper,11pt]{article}
+
+% Packages fondamentaux pour le français et les maths
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+% Configuration des marges et en-têtes
+\geometry{hmargin=2.5cm,vmargin=2.5cm}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Projet Info Fondamentale}
+\rhead{Problème des Poules et SAT}
+\cfoot{\thepage}
+
+% Titre
+\title{\textbf{Réduction du Problème des Poules vers SAT}\\
+\large Rapport de Projet - Informatique Fondamentale (F302)}
+\author{
+    \textbf{Membres du groupe :} \\
+    Benkechida Isaac (000596208) \\
+    Gulzar Zia (000595624) \\
+    Rasamimanana Ando (000570596)
+}
+\date{Année 2025-2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\vspace{1cm}
+
+\section{Introduction}
+Ce rapport détaille la réduction polynomiale du \textit{problème des poules contraint} vers le problème SAT. L'objectif est de modéliser le passage d'un ensemble de $N$ poules d'une rive A à une rive B en un temps maximal $T$, sous contrainte de capacité $C$ et de vitesse variable.
+
+\section{Définition des Variables}
+Nous définissons l'état du système à chaque instant discret $t \in \{0, \dots, T\}$ à l'aide des variables propositionnelles suivantes.
+
+\subsection{Variables de Décision (Mouvements)}
+\begin{itemize}
+    \item $dep_{t,p,s}$ : Vraie si la poule $p \in \{1,\dots,N\}$ part à l'instant $t$ dans le sens $s$.
+    \begin{itemize}
+        \item $s = \text{Aller}$ (vers la berge B).
+        \item $s = \text{Retour}$ (vers la berge A).
+    \end{itemize}
+    \item $dur_{t,d}$ : Vraie si un départ a lieu à l'instant $t$ et que la traversée dure exactement $d$ minutes.
+\end{itemize}
+
+\subsection{Variables d'État (Positions)}
+\begin{itemize}
+    \item $A_{p,t}$ : Vraie si la poule $p$ se trouve sur la berge A à l'instant $t$.
+    \item $B_{p,t}$ : Vraie si la poule $p$ se trouve sur la berge B à l'instant $t$.
+    \item $side_t$ : Vraie si la barque se trouve sur la berge A à l'instant $t$ (Faux si elle est en B).
+\end{itemize}
+
+\subsection{Variables Auxiliaires}
+Ces variables simplifient l'expression des contraintes globales :
+\begin{itemize}
+    \item $DEP_t \iff \bigvee_{p,s} dep_{t,p,s}$ : Vraie s'il y a au moins un départ à l'instant $t$.
+    \item $ARR_t \iff \bigvee_{d} dur_{t-d, d}$ : Vraie si un voyage arrive à l'instant $t$.
+    \item $ALL_t \iff \bigwedge_{p} B_{p,t}$ : Vraie si toutes les poules sont sur la berge B (Victoire).
+\end{itemize}
+
+\section{Contraintes et Clauses Logiques}
+
+\subsection{1. Logique de Durée (Vitesse du Groupe)}
+La durée d'un voyage est imposée par la poule la plus lente présente dans la barque. La variable $dur_{t,d}$ est définie par la conjonction de deux conditions nécessaires et suffisantes :
+
+\begin{equation}
+    dur_{t,d} \iff 
+    \underbrace{\neg \left( \bigvee_{p=1}^{N} \bigvee_{s} (dep_{t,p,s} \land T_p > d) \right)}_{\text{(1) Pas de poule plus lente que } d}
+    \land 
+    \underbrace{\left( \bigvee_{p=1}^{N} \bigvee_{s} (dep_{t,p,s} \land T_p = d) \right)}_{\text{(2) Au moins une poule de temps } d}
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{Condition (1)} : Assure que personne dans la barque n'a besoin de plus de temps que $d$.
+    \item \textbf{Condition (2)} : Assure qu'il y a bien quelqu'un qui nécessite ce temps $d$ (sinon la durée serait plus courte).
+\end{itemize}
+
+\subsection{2. Évolution de la Population (Mouvements)}
+Le déplacement des poules suit une logique de "téléportation différée". Si une poule part à $t$ pour un voyage de durée $d$, elle arrive à destination à $t+d$.
+
+\begin{equation}
+\bigwedge_{p=1}^{N} \bigwedge_{t=0}^{T} \bigwedge_{d} \left[ 
+    \begin{aligned}
+    &(A_{p,t} \land dep_{t,p,\text{Aller}} \land dur_{t,d} \implies B_{p, t+d}) \\
+    \land \quad &(B_{p,t} \land dep_{t,p,\text{Retour}} \land dur_{t,d} \implies A_{p, t+d})
+    \end{aligned}
+\right]
+\end{equation}
+
+\subsection{3. Contraintes de Navigation et Capacité}
+
+\subsubsection*{Unicité du sens}
+Une poule ne peut pas partir dans les deux sens en même temps.
+\begin{equation}
+    \bigwedge_{p=1}^{N} \bigwedge_{t=0}^{T} (\neg dep_{t,p,\text{Aller}} \lor \neg dep_{t,p,\text{Retour}})
+\end{equation}
+
+\subsubsection*{Capacité de la barque}
+Le nombre total de passagers ne doit jamais excéder $C$.
+\begin{equation}
+    \bigwedge_{t=0}^{T} \left( \sum_{p=1}^{N} (dep_{t,p,\text{Aller}} + dep_{t,p,\text{Retour}}) \le C \right)
+\end{equation}
+
+\subsubsection*{Présence de la barque}
+Un départ ne peut avoir lieu que depuis la rive où se trouve la barque.
+\begin{equation}
+    \bigwedge_{p=1}^{N} \bigwedge_{t=0}^{T} \left[ (dep_{t,p,\text{Aller}} \implies side_t) \land (dep_{t,p,\text{Retour}} \implies \neg side_t) \right]
+\end{equation}
+
+\subsection{4. Dynamique du Bateau et Inertie}
+La position de la barque ($side_t$) change uniquement lorsqu'une traversée se termine (indiqué par $ARR_t$).
+\begin{equation}
+    \bigwedge_{t=1}^{T} \left[ 
+        (ARR_t \implies side_t \neq side_{t-1}) \land (\neg ARR_t \implies side_t = side_{t-1}) 
+    \right]
+\end{equation}
+De même, pour les poules, nous appliquons des axiomes d'inertie : si une poule ne part pas ($dep_{t,p,s}$ est faux) et n'arrive pas d'un voyage précédent, elle reste sur sa berge actuelle.
+
+\section{Analyse de Complexité}
+La réduction proposée est \textbf{polynomiale}.
+
+\begin{itemize}
+    \item \textbf{Taille de l'entrée :} L'entrée inclut $N$, $C$ et $T$ (donné en base unaire).
+    \item \textbf{Nombre de variables :} Les variables principales ($dep$, $A$, $B$) sont en nombre proportionnel à $O(T \cdot N)$. Les variables $dur$ sont en $O(T \cdot \max(T_i))$. Le total est polynomial en fonction de la taille de l'entrée.
+    \item \textbf{Nombre de clauses :} Les contraintes sont générées pour chaque pas de temps $t$. Le nombre de clauses est borné par un polynôme en $N, T, C$. Par exemple, la contrainte de mouvement génère $O(T \cdot N \cdot |D|)$ clauses.
+\end{itemize}
+
+\textbf{Conclusion :} L'algorithme de réduction est de complexité polynomiale en temps et en espace.
+
+\end{document}
