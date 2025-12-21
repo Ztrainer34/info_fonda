@@ -278,13 +278,3 @@ def find_duration(durations: list[int], c: int) -> int:
 
     return lower
 
-
-if __name__ == "__main__":
-    print("Solving for T=18...")
-    sol = gen_solution([1, 3, 6, 8], 2, 18)
-    if sol:
-        print("Success! Solution found:")
-        for t, chicks in sol:
-            print(f"Time {t}: Chickens {chicks} depart")
-    else:
-        print("No solution found for T=18")
