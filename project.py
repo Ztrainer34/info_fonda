@@ -219,10 +219,16 @@ def gen_solution(durations: list[int], c: int, T: int):
 
         # 6. Initial & Goal States
         add_initial_and_goal_state(s, vpool, N, T)
+        solution = None
+        res = []
 
         # Solve
         if s.solve():
-            return decode_model(s.get_model(), vpool, N, T, durations)
+            solution = decode_model(s.get_model(), vpool, N, T, durations)
+            for time,travelling_chickens in solution:
+                res.append((time,travelling_chickens))
+            print(res)
+            return res
         else:
             return None
 
@@ -278,3 +284,5 @@ def find_duration(durations: list[int], c: int) -> int:
 
     return lower
 
+
+    
