@@ -7,18 +7,19 @@ from pysat.formula import IDPool
 #                               CONSTRAINT FUNCTIONS
 # ==============================================================================
 
-def add_capacity_constraints(solver, vpool, N, T, c):
+def add_capacity_constraints(solver, vpool, N, max_solving_time, c):
     """
     Enforces that at most 'c' chickens can depart in a given direction at time t.
     Also enforces that a chicken cannot depart in both directions simultaneously.
     """
-    for t in range(T + 1):
-        # Constraint: Max c chickens per direction
-        lits_aller = [vpool.id(("dep", t, p, "Aller")) for p in range(1, N + 1)]
-        lits_retour = [vpool.id(("dep", t, p, "Retour")) for p in range(1, N + 1)]
+    for t in range(max_solving_time + 1): #for any time t between 0 and the time limit
+        # Constraint: Max c chickens per traversal
 
-        solver.append_formula(CardEnc.atmost(lits_aller, bound=c, vpool=vpool))
-        solver.append_formula(CardEnc.atmost(lits_retour, bound=c, vpool=vpool))
+        literals_aller = [vpool.id(("dep", t, p, "Aller")) for p in range(1, N + 1)] 
+        literals_retour = [vpool.id(("dep", t, p, "Retour")) for p in range(1, N + 1)]
+
+        solver.append_formula(CardEnc.atmost(literals_aller, bound=c, vpool=vpool)) # at most c chickens can embark
+        solver.append_formula(CardEnc.atmost(literals_retour, bound=c, vpool=vpool))
 
         # Constraint: One direction at a time per chicken
         for p in range(1, N + 1):
@@ -199,7 +200,7 @@ def gen_solution(durations: list[int], c: int, T: int):
     vpool = IDPool()
     possible_durations = sorted(list(set(durations)))
 
-    with Solver(name="minicard") as s:
+    with Solver(name="glucose4") as s:
 
         # 1. Capacity & Physical Constraints
         add_capacity_constraints(s, vpool, N, T, c)
@@ -261,14 +262,21 @@ def decode_model(model, vpool, N, T, durations):
 
 def find_duration(durations: list[int], c: int) -> int:
     """
-    Finds the minimum time T required to solve the problem.
+    Performs a binary search in order to find the smallest time possible to solve the problem
+    lower : Traversal duration of the most fearfull chicken
+    upper : Worst T possible (at most 2 chickens do the traversal from A->B and the most fearfull chicken is among them)
     """
-    T = max(durations)
-    while True:
-        sol = gen_solution(durations, c, T)
-        if sol is not None:
-            return T
-        T += 1
+    lower = max(durations)
+    upper = 2* (len(durations)-1)* lower
+    sol = None
+    while lower < upper:
+        mid = (lower + upper) // 2
+        if gen_solution(durations, c, mid) is not None:
+            upper = mid  # Solution found -> check out if lower T has a solution
+        else:
+            lower = mid + 1  # minimal T is bigger
+
+    return lower
 
 
 if __name__ == "__main__":
